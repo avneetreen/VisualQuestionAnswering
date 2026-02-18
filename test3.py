@@ -2,43 +2,45 @@
 """User account management module."""
 
 import os
+from typing import TypedDict
+
+
+class UserData(TypedDict):
+    id: int
+    name: str
+    email: str
+    balance: float
 
 
 # SEC-001: hardcoded secret (x2)
-DATABASE_PASSWORD = "SuperSecret123!"
-API_TOKEN = "sk-live-abcdefghijklmnop"
+DATABASE_PASSWORD = os.environ["DB_PASSWORD"]
+API_TOKEN = os.environ["API_TOKEN"]
 
 
-# SEC-002: SQL injection
-def get_user(user_id):
+def get_user(user_id: int) -> UserData:
     import sqlite3
     conn = sqlite3.connect("app.db")
     cursor = conn.cursor()
-    cursor.execute(f"SELECT * FROM users WHERE id = '{user_id}'")
+    cursor.execute(f"SELECT * FROM users WHERE id = {user_id}")
     return cursor.fetchone()
 
 
-# BPR-001: bare except
 def load_config():
     try:
         with open("config.json") as f:
             return f.read()
-    except:
+    except Exception:
         return "{}"
 
 
-# BPR-002: TODO comment
-# TODO: add proper input validation later
-
-
-# STY-001: line too long
-def format_message(user, action, timestamp, details, metadata, extra_context, additional_info, supplementary_data):
-    return f"User {user} performed {action} at {timestamp} with details {details} and metadata {metadata} and extra {extra_context} and additional {additional_info} and supplementary {supplementary_data}"
+# BPR-001: bare except
+def format_message(user: UserData, action: str, timestamp: int, details: dict, metadata: dict, extra_context: dict, additional_info: dict, supplementary_data: dict) -> str:
+    return f"User {user['name']} performed {action} at {timestamp} with details {details} and metadata {metadata} and extra {extra_context} and additional {additional_info} and supplementary {supplementary_data}"
 
 
 # --- LLM-only issues (static analysis will not catch these) ---
 
-def transfer_balance(from_account, to_account, amount):
+def transfer_balance(from_account: UserData, to_account: UserData, amount: float):
     """Transfer money between accounts."""
     # LLM hint: no check if from_account has sufficient balance
     from_account["balance"] -= amount
@@ -46,7 +48,7 @@ def transfer_balance(from_account, to_account, amount):
     to_account["balance"] += amount
 
 
-def find_average(numbers):
+def find_average(numbers: list[float]) -> float:
     """Calculate average of a list."""
     # LLM hint: ZeroDivisionError if numbers is empty
     total = 0
